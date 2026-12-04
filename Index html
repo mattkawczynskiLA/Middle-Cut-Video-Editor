@@ -1,0 +1,1288 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <title>MiddleCut</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: #111114;
+      --surface-hi: #1c1c21;
+      --border: #27272a;
+      --text: #fafafa;
+      --muted: #71717a;
+      --emerald: #10b981;
+      --emerald-dim: rgba(16, 185, 129, 0.25);
+      --blue: #3b82f6;
+      --blue-dim: rgba(59, 130, 246, 0.22);
+      --red: #ef4444;
+      --red-dim: rgba(239, 68, 68, 0.28);
+      --amber: #f59e0b;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    button {
+      font-family: inherit;
+      color: inherit;
+      background: none;
+      border: none;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    button:disabled {
+      opacity: 0.35;
+      pointer-events: none;
+    }
+
+    .app {
+      max-width: 540px;
+      height: 100dvh;
+      margin: 0 auto;
+      padding: calc(10px + var(--safe-top)) 14px calc(14px + var(--safe-bottom));
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    /* Top Bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 44px;
+      flex-shrink: 0;
+    }
+
+    .title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .btn-open {
+      height: 40px;
+      padding: 0 16px;
+      border-radius: 999px;
+      background: var(--surface-hi);
+      border: 1px solid var(--border);
+      font-size: 0.9rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-open:active {
+      transform: scale(0.96);
+    }
+
+    /* Empty State */
+    .empty {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-hero {
+      height: 58px;
+      padding: 0 30px;
+      border-radius: 999px;
+      background: var(--emerald);
+      color: #03261b;
+      font-size: 1.05rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-hero:active {
+      transform: scale(0.97);
+    }
+
+    /* Workspace */
+    .workspace {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 0;
+    }
+
+    .workspace.active {
+      display: flex;
+    }
+
+    /* Video Stage */
+    .stage {
+      flex: 1;
+      min-height: 0;
+      background: #050505;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    video#video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .transport {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 44px;
+      flex-shrink: 0;
+    }
+
+    .btn-play {
+      width: 44px;
+      height: 44px;
+      border-radius: 999px;
+      background: var(--surface-hi);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-play:active {
+      transform: scale(0.94);
+    }
+
+    .timecode {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.95rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .timecode span {
+      color: var(--muted);
+    }
+
+    /* Multi-Cut Interactive Timeline */
+    .timeline-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .scrubber {
+      position: relative;
+      width: 100%;
+      height: 44px;
+      background: var(--emerald-dim);
+      border: 1px solid rgba(16, 185, 129, 0.55);
+      border-radius: 12px;
+      touch-action: none;
+      cursor: pointer;
+      overflow: visible;
+    }
+
+    .cuts-layer {
+      position: absolute;
+      inset: 0;
+      border-radius: 11px;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .cut-block {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background: repeating-linear-gradient(
+        -45deg,
+        #18181b,
+        #18181b 6px,
+        rgba(239, 68, 68, 0.38) 6px,
+        rgba(239, 68, 68, 0.38) 12px
+      );
+      border-left: 2px solid var(--red);
+      border-right: 2px solid var(--red);
+    }
+
+    .pending-block {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background: rgba(245, 158, 11, 0.25);
+      border-left: 2px solid var(--amber);
+      pointer-events: none;
+      display: none;
+    }
+
+    .pending-block.active {
+      display: block;
+    }
+
+    .playhead {
+      position: absolute;
+      top: -5px;
+      bottom: -5px;
+      width: 3px;
+      background: #ffffff;
+      border-radius: 2px;
+      transform: translateX(-50%);
+      pointer-events: none;
+      z-index: 4;
+      box-shadow: 0 0 8px rgba(0, 0, 0, 0.9);
+    }
+
+    .playhead::after {
+      content: "";
+      position: absolute;
+      top: -4px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #ffffff;
+    }
+
+    /* Cut Chips Row */
+    .chips-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      min-height: 30px;
+      scrollbar-width: none;
+    }
+
+    .chips-row::-webkit-scrollbar {
+      display: none;
+    }
+
+    .chip {
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 999px;
+      background: var(--red-dim);
+      border: 1px solid rgba(239, 68, 68, 0.55);
+      color: #fca5a5;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.78rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .chip:active {
+      transform: scale(0.95);
+    }
+
+    /* Action Row */
+    .actions {
+      display: grid;
+      grid-template-columns: 1.15fr 0.75fr 0.95fr 1fr;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .btn-act {
+      height: 52px;
+      border-radius: 14px;
+      font-size: 0.86rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      position: relative;
+      padding: 0 6px;
+      white-space: nowrap;
+    }
+
+    .btn-act:active {
+      transform: scale(0.97);
+    }
+
+    .btn-cut-in {
+      background: var(--surface-hi);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .btn-cut-in.pending {
+      background: rgba(245, 158, 11, 0.22);
+      border-color: var(--amber);
+      color: #fcd34d;
+    }
+
+    .cancel-pending {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--red);
+      color: #fff;
+      font-size: 0.85rem;
+      font-weight: 900;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-cut-in.pending .cancel-pending {
+      display: flex;
+    }
+
+    .btn-undo {
+      background: var(--surface-hi);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .btn-undo:not(:disabled) {
+      color: var(--text);
+    }
+
+    .btn-preview {
+      background: var(--blue-dim);
+      border: 1px solid rgba(59, 130, 246, 0.55);
+      color: #93c5fd;
+    }
+
+    .btn-preview.active {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #ffffff;
+    }
+
+    .btn-export {
+      background: var(--emerald);
+      color: #03261b;
+    }
+
+    /* Progress Overlay */
+    .progress-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.88);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      z-index: 40;
+      padding: 24px;
+    }
+
+    .progress-overlay.active {
+      display: flex;
+    }
+
+    .prog-bar {
+      width: 100%;
+      max-width: 280px;
+      height: 10px;
+      background: var(--surface-hi);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .prog-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--emerald);
+      transition: width 0.12s linear;
+    }
+
+    .prog-text {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 1.1rem;
+      font-weight: 800;
+    }
+
+    /* Export Sheet */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 50;
+      padding: 12px 12px calc(14px + var(--safe-bottom));
+    }
+
+    .modal-backdrop.active {
+      display: flex;
+    }
+
+    .sheet {
+      width: 100%;
+      max-width: 520px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .sheet-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .sheet-title {
+      font-weight: 800;
+      font-size: 1rem;
+    }
+
+    .btn-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--surface-hi);
+      font-size: 1.1rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    video#outVideo {
+      width: 100%;
+      max-height: 44dvh;
+      background: #000;
+      border-radius: 12px;
+      object-fit: contain;
+    }
+
+    .sheet-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn-dl {
+      height: 52px;
+      border-radius: 14px;
+      background: var(--emerald);
+      color: #03261b;
+      font-weight: 800;
+      font-size: 0.95rem;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-share {
+      height: 52px;
+      border-radius: 14px;
+      background: var(--surface-hi);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-weight: 800;
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-newtab {
+      height: 44px;
+      border-radius: 12px;
+      background: var(--surface-hi);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.88rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <input type="file" id="fileInput" accept="video/*" hidden />
+
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="title">MiddleCut</div>
+      <button type="button" id="openBtn" class="btn-open">Open</button>
+    </header>
+
+    <!-- Initial Empty Trigger -->
+    <div id="emptyView" class="empty">
+      <button type="button" id="heroOpenBtn" class="btn-hero">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="17 8 12 3 7 8"></polyline>
+          <line x1="12" y1="3" x2="12" y2="15"></line>
+        </svg>
+        <span>Open Video</span>
+      </button>
+    </div>
+
+    <!-- Main Trimmer Workspace -->
+    <main id="workspace" class="workspace">
+      <!-- Video Stage -->
+      <div class="stage" id="videoStage">
+        <video id="video" playsinline webkit-playsinline preload="auto"></video>
+      </div>
+
+      <div class="transport">
+        <button type="button" id="playBtn" class="btn-play" aria-label="Play or Pause">
+          <svg id="playIcon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="6 4 20 12 6 20 6 4"></polygon>
+          </svg>
+          <svg id="pauseIcon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="display:none;">
+            <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+            <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+          </svg>
+        </button>
+
+        <div class="timecode" id="timecode">0:00.0 <span>/ 0:00.0</span></div>
+      </div>
+
+      <!-- Multi-Cut Interactive Timeline -->
+      <div class="timeline-wrap">
+        <div class="scrubber" id="scrubber">
+          <div class="cuts-layer" id="cutsLayer"></div>
+          <div class="pending-block" id="pendingBlock"></div>
+          <div class="playhead" id="playhead"></div>
+        </div>
+        <div class="chips-row" id="chipsRow"></div>
+      </div>
+
+      <!-- 4-Button Action Row -->
+      <div class="actions">
+        <button type="button" id="cutBtn" class="btn-act btn-cut-in">
+          <span id="cutBtnLabel">Cut In</span>
+          <span id="cancelPendingBtn" class="cancel-pending" role="button" aria-label="Cancel Cut">&times;</span>
+        </button>
+
+        <button type="button" id="undoBtn" class="btn-act btn-undo" disabled>Undo</button>
+
+        <button type="button" id="previewBtn" class="btn-act btn-preview">Preview</button>
+
+        <button type="button" id="exportBtn" class="btn-act btn-export">Export</button>
+      </div>
+    </main>
+  </div>
+
+  <!-- Exporting Progress -->
+  <div id="progressOverlay" class="progress-overlay">
+    <div class="prog-text" id="progText">0%</div>
+    <div class="prog-bar"><div class="prog-fill" id="progFill"></div></div>
+  </div>
+
+  <!-- Export Sheet -->
+  <div id="exportModal" class="modal-backdrop">
+    <div class="sheet">
+      <div class="sheet-top">
+        <span class="sheet-title" id="sheetTitle">Ready</span>
+        <button type="button" id="closeModalBtn" class="btn-close">&times;</button>
+      </div>
+      <video id="outVideo" controls playsinline webkit-playsinline></video>
+      <div class="sheet-actions">
+        <a id="downloadBtn" class="btn-dl" download="cut-video.mp4" target="_blank" rel="noopener">Download</a>
+        <button type="button" id="shareBtn" class="btn-share">Share / Save</button>
+      </div>
+      <button type="button" id="newTabBtn" class="btn-newtab">Open in New Tab</button>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const $ = (id) => document.getElementById(id);
+
+      const fileInput = $('fileInput');
+      const openBtn = $('openBtn');
+      const heroOpenBtn = $('heroOpenBtn');
+      const emptyView = $('emptyView');
+      const workspace = $('workspace');
+
+      const videoStage = $('videoStage');
+      const video = $('video');
+      const playBtn = $('playBtn');
+      const playIcon = $('playIcon');
+      const pauseIcon = $('pauseIcon');
+      const timecode = $('timecode');
+
+      const scrubber = $('scrubber');
+      const cutsLayer = $('cutsLayer');
+      const pendingBlock = $('pendingBlock');
+      const playhead = $('playhead');
+      const chipsRow = $('chipsRow');
+
+      const cutBtn = $('cutBtn');
+      const cutBtnLabel = $('cutBtnLabel');
+      const cancelPendingBtn = $('cancelPendingBtn');
+      const undoBtn = $('undoBtn');
+      const previewBtn = $('previewBtn');
+      const exportBtn = $('exportBtn');
+
+      const progressOverlay = $('progressOverlay');
+      const progText = $('progText');
+      const progFill = $('progFill');
+
+      const exportModal = $('exportModal');
+      const sheetTitle = $('sheetTitle');
+      const closeModalBtn = $('closeModalBtn');
+      const outVideo = $('outVideo');
+      const downloadBtn = $('downloadBtn');
+      const shareBtn = $('shareBtn');
+      const newTabBtn = $('newTabBtn');
+
+      const state = {
+        srcUrl: null,
+        outUrl: null,
+        outBlob: null,
+        outName: 'cut-video.mp4',
+        outMime: 'video/mp4',
+        duration: 0,
+        cuts: [],          // Sorted, merged [{ start, end }]
+        history: [],       // Stack of previous cuts arrays for Undo
+        pendingStart: null,
+        scrubbing: false,
+        previewing: false,
+        skippingCut: false,
+        exporting: false,
+        audioCtx: null,
+        audioSrc: null,
+        audioDest: null,
+        monitorGain: null
+      };
+
+      const clamp = (v, min, max) => Math.min(Math.max(v, min), max);
+
+      function fmt(sec) {
+        if (!Number.isFinite(sec) || sec < 0) sec = 0;
+        const m = Math.floor(sec / 60);
+        const s = Math.floor(sec % 60);
+        const d = Math.floor((sec % 1) * 10);
+        return `${m}:${String(s).padStart(2, '0')}.${d}`;
+      }
+
+      /* ------------------------------------------------------------------------
+         CUT RANGE MERGING & MANAGEMENT
+         ------------------------------------------------------------------------ */
+      function normalizeCuts(list) {
+        if (!list.length) return [];
+        const sorted = list
+          .map((c) => ({
+            start: clamp(Math.min(c.start, c.end), 0, state.duration),
+            end: clamp(Math.max(c.start, c.end), 0, state.duration)
+          }))
+          .filter((c) => c.end - c.start >= 0.1)
+          .sort((a, b) => a.start - b.start);
+
+        const merged = [];
+        for (const c of sorted) {
+          const last = merged[merged.length - 1];
+          if (last && c.start <= last.end + 0.05) {
+            last.end = Math.max(last.end, c.end);
+          } else {
+            merged.push({ ...c });
+          }
+        }
+        return merged;
+      }
+
+      function pushHistory() {
+        state.history.push(state.cuts.map((c) => ({ ...c })));
+        undoBtn.disabled = state.history.length === 0;
+      }
+
+      function addCut(start, end) {
+        pushHistory();
+        state.cuts = normalizeCuts([...state.cuts, { start, end }]);
+        renderCutsUI();
+      }
+
+      function removeCutAt(idx) {
+        pushHistory();
+        state.cuts.splice(idx, 1);
+        renderCutsUI();
+      }
+
+      function getKeptSegments() {
+        const kept = [];
+        let cursor = 0;
+        for (const c of state.cuts) {
+          if (c.start - cursor > 0.04) {
+            kept.push({ start: cursor, end: c.start });
+          }
+          cursor = Math.max(cursor, c.end);
+        }
+        if (state.duration - cursor > 0.04) {
+          kept.push({ start: cursor, end: state.duration });
+        }
+        return kept;
+      }
+
+      /* ------------------------------------------------------------------------
+         LIVE CUT PREVIEW (SKIPS RED CUT REGIONS)
+         ------------------------------------------------------------------------ */
+      function stopPreview() {
+        state.previewing = false;
+        state.skippingCut = false;
+        previewBtn.classList.remove('active');
+        previewBtn.textContent = 'Preview';
+      }
+
+      async function togglePreview() {
+        if (state.exporting || !state.duration) return;
+
+        if (state.previewing) {
+          stopPreview();
+          video.pause();
+          return;
+        }
+
+        const kept = getKeptSegments();
+        if (!kept.length) return;
+
+        state.previewing = true;
+        previewBtn.classList.add('active');
+        previewBtn.textContent = 'Stop';
+
+        // If playhead is inside a cut or near the end, start from first kept segment
+        const now = video.currentTime;
+        const inCut = state.cuts.some((c) => now >= c.start - 0.02 && now < c.end - 0.02);
+        const pastEnd = now >= kept[kept.length - 1].end - 0.05;
+
+        if (inCut || pastEnd) {
+          state.skippingCut = true;
+          await seekExact(kept[0].start);
+          state.skippingCut = false;
+        }
+
+        video.play().catch(() => stopPreview());
+      }
+
+      previewBtn.addEventListener('click', togglePreview);
+
+      /* ------------------------------------------------------------------------
+         UI RENDERING
+         ------------------------------------------------------------------------ */
+      function updatePlayIcon() {
+        const paused = video.paused;
+        playIcon.style.display = paused ? 'block' : 'none';
+        pauseIcon.style.display = paused ? 'none' : 'block';
+        if (paused && state.previewing && !state.skippingCut) {
+          stopPreview();
+        }
+      }
+
+      function renderCutsUI() {
+        const dur = state.duration || 1;
+        cutsLayer.innerHTML = '';
+        chipsRow.innerHTML = '';
+
+        state.cuts.forEach((c, idx) => {
+          const leftPct = (c.start / dur) * 100;
+          const widthPct = ((c.end - c.start) / dur) * 100;
+
+          const block = document.createElement('div');
+          block.className = 'cut-block';
+          block.style.left = `${leftPct}%`;
+          block.style.width = `${widthPct}%`;
+          cutsLayer.appendChild(block);
+
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = 'chip';
+          chip.innerHTML = `<span>${fmt(c.start)}–${fmt(c.end)}</span><span>&times;</span>`;
+          chip.addEventListener('click', () => removeCutAt(idx));
+          chipsRow.appendChild(chip);
+        });
+
+        undoBtn.disabled = state.history.length === 0;
+
+        if (state.pendingStart !== null) {
+          cutBtn.classList.add('pending');
+          cutBtnLabel.textContent = 'Cut Out';
+          pendingBlock.classList.add('active');
+        } else {
+          cutBtn.classList.remove('pending');
+          cutBtnLabel.textContent = 'Cut In';
+          pendingBlock.classList.remove('active');
+        }
+      }
+
+      function updatePlayheadUI() {
+        const dur = state.duration || 0;
+        const curr = video.currentTime || 0;
+        timecode.innerHTML = `${fmt(curr)} <span>/ ${fmt(dur)}</span>`;
+
+        if (dur > 0) {
+          const pct = clamp((curr / dur) * 100, 0, 100);
+          playhead.style.left = `${pct}%`;
+
+          if (state.pendingStart !== null) {
+            const pStart = (Math.min(state.pendingStart, curr) / dur) * 100;
+            const pEnd = (Math.max(state.pendingStart, curr) / dur) * 100;
+            pendingBlock.style.left = `${pStart}%`;
+            pendingBlock.style.width = `${Math.max(0.5, pEnd - pStart)}%`;
+          }
+        }
+      }
+
+      function rafLoop() {
+        if (!state.exporting) {
+          // During Preview mode, automatically jump over any cut region
+          if (state.previewing && !video.paused && !state.skippingCut && state.cuts.length) {
+            const curr = video.currentTime;
+            for (const c of state.cuts) {
+              if (curr >= c.start - 0.02 && curr < c.end - 0.02) {
+                state.skippingCut = true;
+                if (c.end >= state.duration - 0.03) {
+                  video.pause();
+                  stopPreview();
+                } else {
+                  video.currentTime = c.end;
+                  setTimeout(() => { state.skippingCut = false; }, 60);
+                }
+                break;
+              }
+            }
+          }
+          updatePlayheadUI();
+        }
+        requestAnimationFrame(rafLoop);
+      }
+
+      /* ------------------------------------------------------------------------
+         FILE LOADING & PLAYBACK CONTROLS
+         ------------------------------------------------------------------------ */
+      function triggerPicker() {
+        if (state.exporting) return;
+        stopPreview();
+        fileInput.value = '';
+        fileInput.click();
+      }
+
+      openBtn.addEventListener('click', triggerPicker);
+      heroOpenBtn.addEventListener('click', triggerPicker);
+
+      fileInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+
+        if (state.srcUrl) URL.revokeObjectURL(state.srcUrl);
+        if (state.outUrl) URL.revokeObjectURL(state.outUrl);
+
+        state.srcUrl = URL.createObjectURL(file);
+        state.outUrl = null;
+        state.outBlob = null;
+        state.cuts = [];
+        state.history = [];
+        state.pendingStart = null;
+        stopPreview();
+
+        video.src = state.srcUrl;
+        video.load();
+      });
+
+      video.addEventListener('loadedmetadata', () => {
+        if (!Number.isFinite(video.duration) || video.duration <= 0) return;
+        state.duration = video.duration;
+        video.currentTime = 0;
+
+        emptyView.style.display = 'none';
+        workspace.classList.add('active');
+
+        renderCutsUI();
+        updatePlayIcon();
+        updatePlayheadUI();
+      });
+
+      video.addEventListener('play', updatePlayIcon);
+      video.addEventListener('pause', updatePlayIcon);
+      video.addEventListener('ended', () => {
+        stopPreview();
+        updatePlayIcon();
+      });
+
+      function togglePlay() {
+        if (state.exporting || !state.duration) return;
+        if (state.previewing) {
+          stopPreview();
+          video.pause();
+          return;
+        }
+        if (video.paused) {
+          video.play().catch(() => {});
+        } else {
+          video.pause();
+        }
+      }
+
+      playBtn.addEventListener('click', togglePlay);
+      videoStage.addEventListener('click', togglePlay);
+
+      /* ------------------------------------------------------------------------
+         TIMELINE SCRUBBER (TOUCH / POINTER)
+         ------------------------------------------------------------------------ */
+      function scrubToClientX(x) {
+        if (!state.duration || state.exporting) return;
+        stopPreview();
+        const rect = scrubber.getBoundingClientRect();
+        const ratio = clamp((x - rect.left) / rect.width, 0, 1);
+        video.currentTime = ratio * state.duration;
+        updatePlayheadUI();
+      }
+
+      scrubber.addEventListener('pointerdown', (e) => {
+        if (!state.duration || state.exporting) return;
+        state.scrubbing = true;
+        scrubber.setPointerCapture(e.pointerId);
+        scrubToClientX(e.clientX);
+      });
+
+      scrubber.addEventListener('pointermove', (e) => {
+        if (state.scrubbing) scrubToClientX(e.clientX);
+      });
+
+      const endScrub = (e) => {
+        if (!state.scrubbing) return;
+        state.scrubbing = false;
+        try { scrubber.releasePointerCapture(e.pointerId); } catch (_) {}
+      };
+      scrubber.addEventListener('pointerup', endScrub);
+      scrubber.addEventListener('pointercancel', endScrub);
+
+      /* ------------------------------------------------------------------------
+         CUT IN / CUT OUT / UNDO
+         ------------------------------------------------------------------------ */
+      cancelPendingBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        state.pendingStart = null;
+        renderCutsUI();
+      });
+
+      cutBtn.addEventListener('click', () => {
+        if (!state.duration || state.exporting) return;
+        stopPreview();
+        const now = Number(video.currentTime.toFixed(2));
+
+        if (state.pendingStart === null) {
+          state.pendingStart = now;
+          renderCutsUI();
+          updatePlayheadUI();
+        } else {
+          const start = state.pendingStart;
+          state.pendingStart = null;
+          if (Math.abs(now - start) >= 0.1) {
+            addCut(start, now);
+          } else {
+            renderCutsUI();
+          }
+        }
+      });
+
+      undoBtn.addEventListener('click', () => {
+        if (state.exporting || state.history.length === 0) return;
+        stopPreview();
+        state.pendingStart = null;
+        state.cuts = state.history.pop();
+        renderCutsUI();
+      });
+
+      /* ------------------------------------------------------------------------
+         SINGLE-PASS MULTI-CUT STITCH & EXPORT (NATIVE RES + ~20 MBPS)
+         ------------------------------------------------------------------------ */
+      function ensureAudio() {
+        if (!state.audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          state.audioCtx = new AC();
+          state.audioSrc = state.audioCtx.createMediaElementSource(video);
+          state.audioDest = state.audioCtx.createMediaStreamDestination();
+          state.monitorGain = state.audioCtx.createGain();
+
+          state.audioSrc.connect(state.monitorGain);
+          state.monitorGain.connect(state.audioCtx.destination);
+          state.audioSrc.connect(state.audioDest);
+        }
+        if (state.audioCtx.state === 'suspended') {
+          state.audioCtx.resume();
+        }
+      }
+
+      function pickMime() {
+        const list = [
+          'video/mp4;codecs=avc1,mp4a.40.2',
+          'video/mp4;codecs=avc1',
+          'video/mp4',
+          'video/webm;codecs=vp9,opus',
+          'video/webm;codecs=vp8,opus',
+          'video/webm'
+        ];
+        for (const m of list) {
+          if (typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(m)) {
+            return m;
+          }
+        }
+        return '';
+      }
+
+      function seekExact(target) {
+        return new Promise((resolve) => {
+          const t = clamp(target, 0, state.duration);
+          if (Math.abs(video.currentTime - t) < 0.015) {
+            resolve();
+            return;
+          }
+          const done = () => {
+            video.removeEventListener('seeked', done);
+            resolve();
+          };
+          video.addEventListener('seeked', done);
+          video.currentTime = t;
+        });
+      }
+
+      exportBtn.addEventListener('click', async () => {
+        if (state.exporting || !state.duration) return;
+        stopPreview();
+
+        if (state.pendingStart !== null) {
+          const s = state.pendingStart;
+          state.pendingStart = null;
+          if (Math.abs(video.currentTime - s) >= 0.1) {
+            addCut(s, video.currentTime);
+          } else {
+            renderCutsUI();
+          }
+        }
+
+        const segments = getKeptSegments();
+        const totalKept = segments.reduce((acc, seg) => acc + (seg.end - seg.start), 0);
+        if (!segments.length || totalKept < 0.2) return;
+
+        state.exporting = true;
+        video.pause();
+        progressOverlay.classList.add('active');
+        progFill.style.width = '0%';
+        progText.textContent = '0%';
+
+        // Native video dimensions (even numbers for clean hardware encoder alignment)
+        const rawW = video.videoWidth || 1080;
+        const rawH = video.videoHeight || 1920;
+        const w = rawW % 2 === 0 ? rawW : rawW - 1;
+        const h = rawH % 2 === 0 ? rawH : rawH - 1;
+
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d', { alpha: false });
+
+        let recorder = null;
+        let drawRaf = null;
+
+        try {
+          ensureAudio();
+          state.monitorGain.gain.setValueAtTime(0, state.audioCtx.currentTime);
+
+          const stream = new MediaStream();
+          canvas.captureStream(30).getVideoTracks().forEach((t) => stream.addTrack(t));
+          state.audioDest.stream.getAudioTracks().forEach((t) => stream.addTrack(t));
+
+          const mime = pickMime();
+          const opts = { videoBitsPerSecond: 20_000_000 };
+          if (mime) opts.mimeType = mime;
+
+          const chunks = [];
+          recorder = new MediaRecorder(stream, opts);
+          recorder.ondataavailable = (ev) => {
+            if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+          };
+
+          const stopped = new Promise((res, rej) => {
+            recorder.onstop = res;
+            recorder.onerror = (e) => rej(e.error || new Error('Recorder failed'));
+          });
+
+          let segIdx = 0;
+          let completedPrior = 0;
+          let jumping = false;
+          let active = true;
+
+          await seekExact(segments[0].start);
+          ctx.drawImage(video, 0, 0, w, h);
+
+          recorder.start(100);
+          await video.play();
+
+          await new Promise((finishAll) => {
+            const tick = async () => {
+              if (!active) {
+                finishAll();
+                return;
+              }
+
+              if (!jumping && video.readyState >= 2) {
+                ctx.drawImage(video, 0, 0, w, h);
+              }
+
+              const seg = segments[segIdx];
+              const now = video.currentTime;
+              const segElapsed = clamp(now - seg.start, 0, seg.end - seg.start);
+              const pct = clamp(Math.round(((completedPrior + segElapsed) / totalKept) * 100), 0, 99);
+              progFill.style.width = `${pct}%`;
+              progText.textContent = `${pct}%`;
+
+              if (!jumping && (now >= seg.end - 0.02 || video.ended)) {
+                completedPrior += seg.end - seg.start;
+                segIdx += 1;
+
+                if (segIdx >= segments.length) {
+                  active = false;
+                  video.pause();
+                  finishAll();
+                  return;
+                }
+
+                jumping = true;
+                if (recorder.state === 'recording') recorder.pause();
+                video.pause();
+
+                await seekExact(segments[segIdx].start);
+                ctx.drawImage(video, 0, 0, w, h);
+
+                if (recorder.state === 'paused') recorder.resume();
+                await video.play();
+                jumping = false;
+              }
+
+              drawRaf = requestAnimationFrame(tick);
+            };
+            drawRaf = requestAnimationFrame(tick);
+          });
+
+          progFill.style.width = '100%';
+          progText.textContent = '100%';
+
+          if (recorder.state !== 'inactive') {
+            try { recorder.requestData(); } catch (_) {}
+            recorder.stop();
+          }
+          await stopped;
+
+          const actualMime = recorder.mimeType || mime || 'video/mp4';
+          const isMp4 = actualMime.toLowerCase().includes('mp4');
+          const ext = isMp4 ? 'mp4' : 'webm';
+          const blob = new Blob(chunks, { type: actualMime });
+
+          if (state.outUrl) URL.revokeObjectURL(state.outUrl);
+          state.outBlob = blob;
+          state.outMime = actualMime;
+          state.outName = `cut-video.${ext}`;
+          state.outUrl = URL.createObjectURL(blob);
+
+          const mb = (blob.size / (1024 * 1024)).toFixed(1);
+          sheetTitle.textContent = `${mb} MB • ${ext.toUpperCase()}`;
+
+          outVideo.src = state.outUrl;
+          outVideo.load();
+
+          downloadBtn.href = state.outUrl;
+          downloadBtn.download = state.outName;
+
+          let canShare = false;
+          try {
+            if (navigator.share && navigator.canShare) {
+              const f = new File([blob], state.outName, { type: actualMime });
+              canShare = navigator.canShare({ files: [f] });
+            }
+          } catch (_) {}
+          shareBtn.style.display = canShare ? 'flex' : 'none';
+
+          progressOverlay.classList.remove('active');
+          exportModal.classList.add('active');
+        } catch (err) {
+          console.error(err);
+          progressOverlay.classList.remove('active');
+        } finally {
+          cancelAnimationFrame(drawRaf);
+          if (state.monitorGain && state.audioCtx) {
+            state.monitorGain.gain.setValueAtTime(1, state.audioCtx.currentTime);
+          }
+          video.currentTime = 0;
+          state.exporting = false;
+          updatePlayIcon();
+        }
+      });
+
+      /* ------------------------------------------------------------------------
+         EXPORT SHEET ACTIONS
+         ------------------------------------------------------------------------ */
+      closeModalBtn.addEventListener('click', () => {
+        outVideo.pause();
+        exportModal.classList.remove('active');
+      });
+
+      shareBtn.addEventListener('click', async () => {
+        if (!state.outBlob) return;
+        try {
+          const f = new File([state.outBlob], state.outName, { type: state.outMime });
+          await navigator.share({ files: [f] });
+        } catch (_) {}
+      });
+
+      newTabBtn.addEventListener('click', () => {
+        if (!state.outUrl) return;
+        window.open(state.outUrl, '_blank', 'noopener');
+      });
+
+      requestAnimationFrame(rafLoop);
+    })();
+  </script>
+</body>
+</html>
+```
